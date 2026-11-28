@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Santa Coin</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;font-family:Arial,sans-serif;color:white;
+ background:linear-gradient(#07152f,#102c55,#07152f);
+ text-align:center;overflow-x:hidden
+}
+header{padding:18px 10px}
+.logo{font-size:28px;font-weight:bold;color:#ffd54a}
+nav{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+nav span{background:#172f52;padding:9px 13px;border-radius:20px;font-size:13px}
+.card{margin:12px auto;width:94%;max-width:450px;background:#102443;
+ border:1px solid #29466b;border-radius:18px;padding:15px}
+.balance{font-size:26px;color:#ffd54a;font-weight:bold}
+#game{width:100%;height:420px;position:relative;overflow:hidden;
+ background:linear-gradient(#80caff,#d6efff 75%,#fff);
+ border-radius:15px;touch-action: manipulation}
+#santa{position:absolute;font-size:45px;left:75px;top:170px;z-index:3}
+.pipe{position:absolute;width:65px;background:linear-gradient(90deg,#167d45,#35c76c,#167d45);
+ border:3px solid #0c5730;border-radius:8px}
+.top{top:0}
+.bottom{bottom:0}
+#score{position:absolute;top:12px;width:100%;font-size:35px;color:white;
+ text-shadow:2px 2px 4px #000;z-index:5;font-weight:bold}
+#overlay{position:absolute;inset:0;background:#07152fbb;display:flex;
+ flex-direction:column;justify-content:center;align-items:center;z-index:10}
+button{border:0;border-radius:12px;padding:14px 20px;
+ font-size:17px;font-weight:bold;background:#ffd54a;color:#14213d;margin:8px}
+.hidden{display:none!important}
+.small{font-size:13px;color:#c7d6eb}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">🎅 SANTA COIN</div>
+<p>Fly • Survive • Earn</p>
+<nav>
+<span>🎮 GAME</span><span>🎁 REWARDS</span><span>🏆 RANK</span>
+</nav>
+</header>
+
+<div class="card">
+<div class="small">YOUR SANTA POINTS</div>
+<div class="balance" id="balance">0 SC</div>
+</div>
+
+<div class="card">
+<div id="game">
+<div id="score">0</div>
+<div id="santa">🎅</div>
+<div id="overlay">
+<h2>🎄 Santa Flight</h2>
+<p>Tap to fly through the Christmas obstacles!</p>
+<button id="start">START GAME</button>
+</div>
+</div>
+<p class="small">Tap the screen to fly • Avoid the obstacles</p>
+</div>
+
+<div class="card">
+<h3>🎁 Daily Rewards</h3>
+<p>Claim 12 points every 4 hours.</p>
+<button onclick="alert('Daily rewards will be activated in the next update!')">
+CLAIM REWARD
+</button>
+</div>
+
+<div class="card">
+<h3>📱 Social Rewards</h3>
+<p>Follow, watch and join to earn Santa Points.</p>
+<button onclick="alert('Social tasks are coming soon!')">VIEW TASKS</button>
+</div>
+
+<script>
+const game=document.getElementById('game');
+const santa=document.getElementById('santa');
+const scoreEl=document.getElementById('score');
+const overlay=document.getElementById('overlay');
+const start=document.getElementById('start');
+
+let y=170,velocity=0,score=0,running=false,obstacles=[],frame;
+const gravity=0.38,flap=-7.2;
+
+function reset(){
+ y=170;velocity=0;score=0;
+ obstacles.forEach(o=>o.remove());
+ obstacles=[];
+ scoreEl.textContent=score;
+ santa.style.top=y+'px';
+}
+
+function jump(){
+ if(running){velocity=flap}
+}
+
+function makeObstacle(){
+ const gap=155;
+ const gapY=90+Math.random()*180;
+ const topH=gapY;
+ const bottomY=gapY+gap;
+ const bottomH=420-bottomY;
+ const o1=document.createElement('div');
+ const o2=document.createElement('div');
+ o1.className='pipe top';
+ o2.className='pipe bottom';
+ o1.style.height=topH+'px';
+ o2.style.height=bottomH+'px';
+ o1.style.left='450px';
+ o2.style.left='450px';
+ game.append(o1,o2);
+ obstacles.push({a:o1,b:o2,x:450,gapY,gap,bottomY,passed:false});
+}
+
+function endGame(){
+ running=false;
+ cancelAnimationFrame(frame);
+ overlay.classList.remove('hidden');
+ overlay.innerHTML='<h2>💥 GAME OVER</h2><p>Your score: '+score+'</p><button onclick="startGame()">PLAY AGAIN</button><p class="small">An ad may appear here in a future update.</p>';
+}
+
+function startGame(){
+ reset();
+ overlay.classList.add('hidden');
+ running=true;
+ makeObstacle();
+ let timer=0;
+ function loop(){
+  if(!running)return;
+  velocity+=gravity;
+  y+=velocity;
+  santa.style.top=y+'px';
+  timer++;
+  if(timer%105===0)makeObstacle();
+  obstacles.forEach(o=>{
+   o.x-=2.7;
+   o.a.style.left=o.x+'px';
+   o.b.style.left=o.x+'px';
+   if(o.x<110&&!o.passed){
+    o.passed=true;score++;scoreEl.textContent=score;
+   }
+   if(o.x<120&&o.x+65>60){
+    if(y<o.gapY||y+45>o.bottomY)endGame();
+   }
+  });
+  obstacles=obstacles.filter(o=>{
+   if(o.x<-80){o.a.remove();o.b.remove();return false}
+   return true;
+  });
+  if(y<0||y>375){endGame();return}
+  frame=requestAnimationFrame(loop);
+ }
+ loop();
+}
+
+start.onclick=startGame;
+overlay.addEventListener('click',e=>{
+ if(e.target===overlay&& !running)startGame();
+});
+game.addEventListener('touchstart',e=>{
+ if(running){e.preventDefault();jump()}
+},{passive:false});
+game.addEventListener('mousedown',jump);
+document.addEventListener('keydown',e=>{
+ if(e.code==='Space'){e.preventDefault();jump()}
+});
+</script>
+</body>
+</html>
